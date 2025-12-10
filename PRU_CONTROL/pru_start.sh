@@ -5,116 +5,120 @@ echo "=== PRU Start Script ==="
 PRU0_FW="/lib/firmware/am335x-pru0-fw"
 PRU1_FW="/lib/firmware/am335x-pru1-fw"
 
-# Check current PRU status
+PRU0_STATE="/sys/class/remoteproc/remoteproc1/state"
+PRU1_STATE="/sys/class/remoteproc/remoteproc2/state"
+
+# -----------------------
+# Check PRU current state
+# -----------------------
 echo "[1] Checking PRU status..."
 
-PRU0_STATUS=$(sudo config_pru -s 0 2>&1)
-PRU1_STATUS=$(sudo config_pru -s 1 2>&1)
+PRU0_STATUS=$(cat $PRU0_STATE 2>/dev/null)
+PRU1_STATUS=$(cat $PRU1_STATE 2>/dev/null)
 
 echo "PRU0: $PRU0_STATUS"
 echo "PRU1: $PRU1_STATUS"
 
-# Stop PRU0/1 if running
-if [[ "$PRU0_STATUS" == *"running"* ]]; then
+# -----------------------
+# Stop running PRUs
+# -----------------------
+if [[ "$PRU0_STATUS" == "running" ]]; then
     echo "Stopping PRU0..."
-    sudo config_pru -d 0
+    echo 'stop' | sudo tee $PRU0_STATE
 else
     echo "PRU0 already offline."
 fi
 
-if [[ "$PRU1_STATUS" == *"running"* ]]; then
+if [[ "$PRU1_STATUS" == "running" ]]; then
     echo "Stopping PRU1..."
-    sudo config_pru -d 1
+    echo 'stop' | sudo tee $PRU1_STATE
 else
     echo "PRU1 already offline."
 fi
 
-# Remove firmware files if present
+# -----------------------
+# Remove firmware files
+# -----------------------
 echo "[2] Cleaning firmware..."
 
 if [[ -f "$PRU0_FW" ]]; then
     echo "Removing $PRU0_FW"
     sudo rm "$PRU0_FW"
 else
-    echo "$PRU0_FW not found. Skipping."
+    echo "No PRU0 FW file. Skipping."
 fi
 
 if [[ -f "$PRU1_FW" ]]; then
     echo "Removing $PRU1_FW"
     sudo rm "$PRU1_FW"
 else
-    echo "$PRU1_FW not found. Skipping."
+    echo "No PRU1 FW file. Skipping."
 fi
 
-# Build PRU0 firmware
-echo "[3] Building PRU0 firmware..."
+# -----------------------
+# Build PRU0 (IN reader)
+# -----------------------
+echo "[3] Building PRU_C_IN..."
 
-cd PRU0_C || exit
+cd PRU_C_IN || { echo "ERROR: Folder PRU_C_IN not found!"; exit 1; }
 
 if [[ -d "gen" ]]; then
-    echo "Removing PRU0_C/gen folder..."
+    echo "Removing gen folder..."
     rm -rf gen
-else
-    echo "No gen folder in PRU0_C. Skipping."
 fi
 
 sudo env PRU_CGT=/usr/share/ti/cgt-pru make
 
-if [[ -f "gen/PRU_C.out" ]]; then
-    echo "Copying PRU0 firmware..."
-    sudo cp gen/PRU_C.out "$PRU0_FW"
+if [[ -f "gen/PRU_C_IN.out" ]]; then
+    echo "Copying firmware to PRU0..."
+    sudo cp gen/PRU_C_IN.out "$PRU0_FW"
 else
-    echo "Error: gen/PRU_C.out not found! Build failed."
+    echo "ERROR: PRU_C_IN.out not found. Build failed!"
     exit 1
 fi
 
 cd ..
 
-# Build PRU1 firmware
-echo "[4] Building PRU1 firmware..."
+# -----------------------
+# Build PRU1 (OUT reader)
+# -----------------------
+echo "[4] Building PRU_C_OUT..."
 
-cd PRU1_C || exit
+cd PRU_C_OUT || { echo "ERROR: Folder PRU_C_OUT not found!"; exit 1; }
 
 if [[ -d "gen" ]]; then
-    echo "Removing PRU1_C/gen folder..."
+    echo "Removing gen folder..."
     rm -rf gen
-else
-    echo "No gen folder in PRU1_C. Skipping."
 fi
 
 sudo env PRU_CGT=/usr/share/ti/cgt-pru make
 
-if [[ -f "gen/PRU_C.out" ]]; then
-    echo "Copying PRU1 firmware..."
-    sudo cp gen/PRU_C.out "$PRU1_FW"
+if [[ -f "gen/PRU_C_OUT.out" ]]; then
+    echo "Copying firmware to PRU1..."
+    sudo cp gen/PRU_C_OUT.out "$PRU1_FW"
 else
-    echo "Error: gen/PRU_C.out not found! Build failed."
+    echo "ERROR: PRU_C_OUT.out not found. Build failed!"
     exit 1
 fi
 
 cd ..
 
-# config-pin 
-echo "[5] Configuring pins..."
+# -----------------------
+# Start PRUs
+# -----------------------
+echo "[5] Starting PRUs..."
 
-sudo config-pin P8_15 pruin
-sudo config-pin P8_16 pruin
-sudo config-pin P8_39 pruin
-sudo config-pin P8_40 pruin
+echo 'start' | sudo tee $PRU0_STATE
+echo 'start' | sudo tee $PRU1_STATE
 
-# Start PRU0 and PRU1
-echo "[6] Starting PRUs..."
+sleep 0.4
 
-sudo config_pru -e 0
-sudo config_pru -e 1
-
-sleep 0.5
-
-# Final status check
-echo "[7] Final status:"
-
-echo "PRU0 → $(sudo config_pru -s 0)"
-echo "PRU1 → $(sudo config_pru -s 1)"
+# -----------------------
+# Final status
+# -----------------------
+echo "[6] Final PRU Status:"
+echo "PRU0 → $(cat $PRU0_STATE)"
+echo "PRU1 → $(cat $PRU1_STATE)"
 
 echo "=== PRU Start Complete ==="
 exit 0
