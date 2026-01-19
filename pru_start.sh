@@ -120,5 +120,17 @@ echo "[6] Final PRU Status:"
 echo "PRU0 → $(cat $PRU0_STATE)"
 echo "PRU1 → $(cat $PRU1_STATE)"
 
+# -----------------------
+# Configure PRU pins
+# -----------------------
+echo "[7] Configuring PRU pins..."
+
+config_pin P8_15 pruin
+config_pin P8_16 pruin
+config_pin P8_39 pruin
+config_pin P8_40 pruin
+
+echo "PRU pins configured."
+
 echo "=== PRU Start Complete ==="
 exit 0
