@@ -103,7 +103,7 @@ echo "Cloning PRU project repository..."
 if [ -d "$GIT_CLONE_DIR" ]; then
     status_ok "Git repo already cloned: $GIT_CLONE_DIR"
 else
-    git clone "$GIT_REPO_URL"
+    git clone "https://github.com/gowthamjothimani/emc-pru.git"
     status_ok "Git repo cloned"
 fi
 

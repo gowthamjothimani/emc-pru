@@ -6,9 +6,9 @@
 volatile register uint32_t __R31;
 
 // ===== Reader 1 (IN) =====
-#define R1_D1_MASK (1 << 14)   // P8_15 -> R31_15
-#define R1_D0_MASK (1 << 15)   // P8_16 -> R31_14
-
+#define R1_D0_MASK (1 << 14)   // P8_15 -> R31_15 
+#define R1_D1_MASK (1 << 15)   // P8_16 -> R31_14
+// ===== Shared RAM =====
 #define SHARED_RAM_ADDR 0x00010000
 volatile uint32_t *shared_mem = (volatile uint32_t *)SHARED_RAM_ADDR;
 

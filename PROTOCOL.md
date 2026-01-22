@@ -78,7 +78,7 @@ sudo ./pru_start.sh
 PRU0 → running
 PRU1 → running
 PRU pins configured.
-```
+``
 
 ### Stop PRU System
 ```bash
