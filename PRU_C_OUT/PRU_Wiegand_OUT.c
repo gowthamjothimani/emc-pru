@@ -13,7 +13,7 @@ volatile register uint32_t __R31;
 volatile uint32_t *shared_mem = (volatile uint32_t *)SHARED_RAM_ADDR;
 
 // ===== Constants =====
-#define MAX_BITS 37
+#define MAX_BITS 48 
 #define MIN_BITS 24
 #define BIT_TIMEOUT_NS 2000000
 #define IDLE_CONFIRM_NS 15000000
@@ -23,7 +23,7 @@ volatile uint32_t *shared_mem = (volatile uint32_t *)SHARED_RAM_ADDR;
 typedef struct {
     uint32_t prev_state;
     uint32_t bit_count;
-    uint32_t bit_buffer;
+    uint64_t bit_buffer;
     uint32_t last_pulse_time;
 } reader_t;
 
@@ -66,8 +66,9 @@ void handle_reader(reader_t *r, uint32_t curr_state, uint32_t mask_d1, uint32_t 
                     r->bit_count <= MAX_BITS &&
                     shared_mem[2] == 0)
                 {
-                    shared_mem[0] = r->bit_count;
-                    shared_mem[1] = r->bit_buffer;
+                   shared_mem[0] = r->bit_count;
+                    shared_mem[1] = (uint32_t)(r->bit_buffer & 0xFFFFFFFF);        // low 32 bits
+                    shared_mem[4] = (uint32_t)((r->bit_buffer >> 32) & 0xFFFFFFFF); // high 32 bits (new slot)
                     shared_mem[2] = 1;
                     shared_mem[3] = reader_id;   // sets 2 → OUT reader
                 }
@@ -91,7 +92,7 @@ void main(void)
     reader_t reader2 = {0};
     reader2.prev_state = __R31 & (R2_D1_MASK | R2_D0_MASK);
 
-    shared_mem[0] = shared_mem[1] = shared_mem[2] = shared_mem[3] = 0;
+    shared_mem[0] = shared_mem[1] = shared_mem[2] = shared_mem[3] = shared_mem[4] = 0;
 
     while (1) {
         uint32_t curr_state = __R31;
