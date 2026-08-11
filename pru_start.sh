@@ -125,10 +125,10 @@ echo "PRU1 → $(cat $PRU1_STATE)"
 # -----------------------
 echo "[7] Configuring PRU pins..."
 
-config_pin P8_15 pruin
-config_pin P8_16 pruin
-config_pin P8_39 pruin
-config_pin P8_40 pruin
+config-pin P8_15 pruin
+config-pin P8_16 pruin
+config-pin P8_39 pruin
+config-pin P8_40 pruin
 
 echo "PRU pins configured."
 
